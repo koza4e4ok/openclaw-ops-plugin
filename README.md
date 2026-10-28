@@ -50,6 +50,15 @@ Run `preflight.sh` (below) to check a VM against these assumptions before changi
 - **Guard hook:** runs before every Bash and Read call while the plugin is enabled. It only matches OpenClaw secret paths, SSH private keys and `openclaw.json` inside an OpenClaw state dir or over ssh, so OpenClaw source checkouts are not affected. Add your own secret paths with `GUARD_EXTRA_PATHS`, or turn it off with `OPENCLAW_OPS_GUARD=off`. It is a safety net, not a sandbox.
 - **Logs:** health reports count crash signatures instead of printing journal lines, because the gateway journal can contain agents' replies.
 
+## Privacy
+
+This plugin collects no data and sends nothing to its author or any third party.
+
+- It runs on your machine inside Claude Code and connects only to the server you configure (`OPENCLAW_HOST`), over SSH with the key you configure. Your settings stay in `~/.config/openclaw-ops/config.env`.
+- On that server it reads the OpenClaw config, systemd state and logs to answer your requests, and writes only under `$OPENCLAW_HOME` and a temporary `/tmp/oc-ops.*` folder that is deleted after each run.
+- What it reads is shown to Claude in your session, the same as any command Claude runs for you. Secret values are redacted, and the guard hook blocks commands that would print them.
+- It has no telemetry, analytics or network calls of its own.
+
 ## Development
 
 ```bash
