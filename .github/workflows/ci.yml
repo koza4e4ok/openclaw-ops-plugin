@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ruff==0.15.18
+      - run: ruff check . && ruff format --check .
+      - run: python -m unittest discover -s tests -v
+      - name: Shell syntax and shellcheck
+        run: |
+          for f in scripts/*.sh scripts/remote/*.sh; do bash -n "$f"; done
+          shellcheck -S warning -s bash scripts/*.sh scripts/remote/*.sh

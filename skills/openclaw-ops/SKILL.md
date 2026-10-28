@@ -1,0 +1,40 @@
+---
+name: openclaw-ops
+description: Use for any work on the self-hosted OpenClaw gateway VM - its agents and Telegram bots, openclaw.json, the secret store, systemd timers and ops scripts, shared-knowledge docs, gateway crashes, memory pressure, or updates. Covers the safety rules and the helper that runs scripts on the VM.
+---
+
+# Operating the OpenClaw VM
+
+The gateway runs on a small VPS as a systemd user service owned by `$OPENCLAW_USER`. Other agents and sessions edit the same VM, so always read live state before changing anything.
+
+## Connection
+
+Settings come from `~/.config/openclaw-ops/config.env` (template: `${CLAUDE_PLUGIN_ROOT}/config.example.env`); variables already exported in the shell win. If neither has `OPENCLAW_HOST`, ask the user for the values and offer to write the file.
+
+Run anything on the VM through the helper, never by building an ssh command line with interpolated values:
+
+```bash
+${CLAUDE_PLUGIN_ROOT}/scripts/oc-remote.sh preflight.sh                       # does this VM match the plugin's assumptions?
+${CLAUDE_PLUGIN_ROOT}/scripts/oc-remote.sh inspect.py summary                 # agents, models, topics, RAM
+${CLAUDE_PLUGIN_ROOT}/scripts/oc-remote.sh inspect.py agent <id>              # one agent, redacted
+${CLAUDE_PLUGIN_ROOT}/scripts/oc-remote.sh --as-root health.sh [--deep]       # health report
+${CLAUDE_PLUGIN_ROOT}/scripts/oc-remote.sh [--as-root] [--attach NAME=PATH] <script.py|.sh> [args]
+```
+
+The helper sends the script, arguments and attachments over stdin, runs it as the gateway user (or root with `--as-root`) from that user's home, and deletes the temp dir afterwards. For a one-off check, write a short script to the scratchpad and run it the same way.
+
+## Rules
+
+1. **Never print secret values.** Bot tokens, API keys and OAuth tokens live in the OpenClaw secret store (`openclaw secrets store ...`) and under `$OPENCLAW_HOME/secrets` / `credentials`. Do not `cat`, `grep`, `jq` or `get` them, and do not dump `openclaw.json` raw; use `inspect.py`, which redacts. The plugin's guard hook blocks the common cases. If a secret is printed anyway, say so and recommend rotating it.
+2. **The user enters secrets, not Claude.** For a new token, give the user the command from `oc-remote.sh --print-secret-cmd <NAME>` to run in their own terminal. It prompts with masked input.
+3. **Stage, validate, back up, then apply.** Never edit the live `openclaw.json` in place. Write a staged copy, run `OPENCLAW_CONFIG_PATH=<staged> openclaw config validate`, back up the live file, swap it in, restart, and check. `stage-agent.py` and `apply-config.sh` do this for new agents; follow the same pattern by hand for other changes. Do not pipe `openclaw config validate` into `tail` under `set -e`; capture to a file first.
+4. **Watch RAM.** Small VPSes have little memory. Every `openclaw` CLI call starts Node (hundreds of MB). Check `MemAvailable` before restarts or heavy commands; `apply-config.sh` refuses below `MIN_FREE_MB`. `openclaw agent --local` is refused while the gateway runs.
+5. **Show the change and get a yes before applying** anything that restarts the gateway, changes an agent, or posts to Telegram.
+6. **Run `preflight.sh` before the first change in a session.** If it FAILs, stop and tell the user what does not match instead of adapting the scripts on the fly.
+7. **Never pass newline-separated lists into a remote command line** from zsh. Put them in a file and attach it.
+
+## References
+
+- `references/architecture.md`: config layout (agents, Telegram accounts, bindings), workspaces, secret store, ops timers.
+- `references/troubleshooting.md`: gateway OOM, locked agent DBs, failed self-update, tool-policy gotchas.
+- To add a bot, use the `/new-bot` skill. For a health report, use `/openclaw-health`.

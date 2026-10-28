@@ -1,0 +1,13 @@
+{
+  "name": "openclaw-ops",
+  "version": "0.2.0",
+  "description": "Unofficial toolkit for operating a self-hosted OpenClaw gateway over SSH: safety rules, health checks, and a guided flow for adding a Telegram bot agent. Not affiliated with OpenClaw.",
+  "author": {
+    "name": "koza4e4ok",
+    "url": "https://github.com/koza4e4ok"
+  },
+  "homepage": "https://github.com/koza4e4ok/openclaw-ops-plugin",
+  "repository": "https://github.com/koza4e4ok/openclaw-ops-plugin",
+  "license": "MIT",
+  "keywords": ["openclaw", "telegram", "agents", "ops", "vps"]
+}

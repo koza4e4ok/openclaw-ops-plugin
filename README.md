@@ -1,0 +1,65 @@
+# openclaw-ops
+
+**Unofficial** Claude Code plugin for running a self-hosted [OpenClaw](https://openclaw.ai) gateway on a Linux VPS over SSH. Not affiliated with or endorsed by the OpenClaw project.
+
+It gives Claude the safety rules for working on a live gateway, a read-only health report, and a guided flow for adding a new Telegram bot agent with a staged, validated and backed-up config change.
+
+## Requirements
+
+- An OpenClaw gateway (tested with 2026.10.x) running as a **systemd user service** of a dedicated Unix user (default `openclaw`, unit `openclaw-gateway`).
+- **Telegram multi-account** setup: one bot per agent in `channels.telegram.accounts`, a forum group with one topic per agent, bot tokens in the OpenClaw secret store. Other channels are not supported by `/new-bot`.
+- SSH access as `root` (or a user with passwordless `sudo -u <gateway user>`), with a key file.
+- Python 3.10+ on the VM and on your machine.
+
+Run `preflight.sh` (below) to check a VM against these assumptions before changing anything.
+
+## What's inside
+
+| Part                        | What it does                                                                                                                                                                                                |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `openclaw-ops` skill        | Loads for OpenClaw VM work: connection, rules, config layout and troubleshooting references                                                                                                                 |
+| `/new-bot <id> [role]`      | Preflight → spec → BotFather steps → you store the token → staged and validated config → workspace from templates → apply with backup → smoke test → team docs. Stops for your approval before every change |
+| `/openclaw-health [--deep]` | Gateway state and memory, crash signatures (counts only), failed units, timers, last backup, agent DBs. Changes nothing                                                                                     |
+| Guard hook                  | Blocks Bash/Read calls that would print the secret store, credential files, SSH private keys or a gateway's raw `openclaw.json`                                                                             |
+| `scripts/oc-remote.sh`      | Runs one plugin script on the VM. Script, arguments and attachments travel over stdin, never interpolated into the ssh command line                                                                         |
+
+## Setup
+
+1. Install:
+
+   ```bash
+   claude plugin marketplace add koza4e4ok/openclaw-ops-plugin
+   claude plugin install openclaw-ops@openclaw-ops
+   ```
+
+2. Copy `config.example.env` to `~/.config/openclaw-ops/config.env` (mode 600) and fill it in. Shell variables with the same names override the file.
+3. Check the VM:
+
+   ```bash
+   ~/.claude/plugins/cache/openclaw-ops/openclaw-ops/<version>/scripts/oc-remote.sh preflight.sh
+   ```
+
+   or ask Claude to "run the openclaw preflight".
+
+## Security model
+
+- **Secrets never pass through Claude.** `/new-bot` prints a command you run in your own terminal; `openclaw secrets store set` prompts with masked input. Claude only checks that the name exists (`secret-exists.sh`).
+- **What runs as root:** `oc-remote.sh` connects as `$OPENCLAW_HOST` (typically root) and drops to the gateway user with `sudo -u` for everything except `health.sh`, which reads system timers and the journal. No script writes outside `$OPENCLAW_HOME` and `/tmp/oc-ops.*` (removed after each run).
+- **Config changes:** staged copy → `openclaw config validate` → backup `openclaw.json.bak-<timestamp>` → swap → restart → check. Refuses to restart when RAM is below `MIN_FREE_MB` unless `FORCE_LOW_MEM=1`.
+- **Rollback:** `oc-remote.sh rollback.sh <backup>` restores a backup (keeping a `pre-rollback` copy) and restarts the gateway.
+- **Guard hook:** runs before every Bash and Read call while the plugin is enabled. It only matches OpenClaw secret paths, SSH private keys and `openclaw.json` inside an OpenClaw state dir or over ssh, so OpenClaw source checkouts are not affected. Add your own secret paths with `GUARD_EXTRA_PATHS`, or turn it off with `OPENCLAW_OPS_GUARD=off`. It is a safety net, not a sandbox.
+- **Logs:** health reports count crash signatures instead of printing journal lines, because the gateway journal can contain agents' replies.
+
+## Development
+
+```bash
+python3 -m unittest discover -s tests
+ruff check . && ruff format --check .
+claude plugin validate . --profile directory
+```
+
+After editing a local install, bump `version` in `.claude-plugin/plugin.json` and run `claude plugin update openclaw-ops@openclaw-ops`.
+
+## License
+
+MIT
