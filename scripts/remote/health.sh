@@ -41,32 +41,35 @@ for svc in openclaw-backup openclaw-health openclaw-cost openclaw-eval; do
 done
 
 section "agents"
-declare -A workspaces
-while IFS=$'\t' read -r a w; do workspaces[$a]="$w"; done < <(python3 - "$OPENCLAW_HOME/openclaw.json" <<'PY'
-import json, sys
-agents = json.load(open(sys.argv[1])).get("agents", {})
-default_ws = agents.get("defaults", {}).get("workspace", "")
-for aid, e in agents.get("entries", {}).items():
-    print(f"{aid}\t{e.get('workspace') or default_ws}")
-PY
-)
-for d in "$OPENCLAW_HOME"/agents/*/; do
-  a=$(basename "$d")
-  [[ -n "${workspaces[$a]+x}" ]] || { printf '%-20s (dir only, not in config)\n' "$a"; continue; }
-  db="$d/agent/openclaw-agent.sqlite"
-  size=$([[ -f "$db" ]] && du -m "$db" | cut -f1 || echo "-")
-  ws="${workspaces[$a]}"
-  printf '%-20s db %4s MB  workspace %s\n' "$a" "$size" "$([[ -d "$ws" ]] && echo ok || echo MISSING)"
-done
+python3 - "$OPENCLAW_HOME" <<'PY'
+import json, os, sys
 
-section "housekeeping"
-echo "config backups: $(ls "$OPENCLAW_HOME"/openclaw.json.bak* 2>/dev/null | wc -l)"
-echo "staged configs: $(ls "$OPENCLAW_HOME"/staging/ 2>/dev/null | wc -l)"
+home = sys.argv[1]
+agents = json.load(open(os.path.join(home, "openclaw.json"))).get("agents", {})
+default_ws = agents.get("defaults", {}).get("workspace", "")
+entries = agents.get("entries", {})
+state_dir = os.path.join(home, "agents")
+dirs = sorted(d for d in os.listdir(state_dir) if os.path.isdir(os.path.join(state_dir, d))) if os.path.isdir(state_dir) else []
+for aid in sorted(set(dirs) | set(entries)):
+    if aid not in entries:
+        print(f"{aid:<20} (dir only, not in config)")
+        continue
+    db = os.path.join(state_dir, aid, "agent", "openclaw-agent.sqlite")
+    size = f"{os.path.getsize(db) // (1024 * 1024):4d}" if os.path.isfile(db) else "   -"
+    ws = entries[aid].get("workspace") or default_ws
+    print(f"{aid:<20} db {size} MB  workspace {'ok' if os.path.isdir(ws) else 'MISSING'}")
+
+print("\n== housekeeping")
+backups = [f for f in os.listdir(home) if f.startswith("openclaw.json.bak")]
+staging = os.path.join(home, "staging")
+print(f"config backups: {len(backups)}")
+print(f"staged configs: {len(os.listdir(staging)) if os.path.isdir(staging) else 0}")
+PY
 
 if [[ "${1:-}" == "--deep" ]]; then
   section "session DB check (deep)"
-  for d in "$OPENCLAW_HOME"/agents/*/; do
-    a=$(basename "$d")
+  mapfile -t configured < <(python3 -c 'import json, sys; print("\n".join(json.load(open(sys.argv[1])).get("agents", {}).get("entries", {})))' "$OPENCLAW_HOME/openclaw.json")
+  for a in "${configured[@]}"; do
     if (( $(avail_mb) < MIN_FREE_MB )); then
       echo "skipped from $a on: MemAvailable $(avail_mb) MB < $MIN_FREE_MB"
       break
