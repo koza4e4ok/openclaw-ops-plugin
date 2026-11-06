@@ -5,7 +5,7 @@ import sys
 import unittest
 from pathlib import Path
 
-GUARD = Path(__file__).resolve().parent.parent / "hooks" / "guard.py"
+GUARD = Path(__file__).resolve().parent.parent / "scripts" / "guard.py"
 CLEAN_ENV = {
     k: v
     for k, v in os.environ.items()

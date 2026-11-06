@@ -25,13 +25,21 @@ The helper sends the script, arguments and attachments over stdin, runs it as th
 
 ## Rules
 
-1. **Never print secret values.** Bot tokens, API keys and OAuth tokens live in the OpenClaw secret store (`openclaw secrets store ...`) and under `$OPENCLAW_HOME/secrets` / `credentials`. Do not `cat`, `grep`, `jq` or `get` them, and do not dump `openclaw.json` raw; use `inspect.py`, which redacts. The plugin's guard hook blocks the common cases. If a secret is printed anyway, say so and recommend rotating it.
+1. **Never print secret values.** Bot tokens, API keys and OAuth tokens live in the OpenClaw secret store (`openclaw secrets store ...`) and under `$OPENCLAW_HOME/secrets` / `credentials`. Do not `cat`, `grep`, `jq` or `get` them, and do not dump `openclaw.json` raw; use `inspect.py`, which redacts. The optional secret guard (`scripts/guard.py`) blocks the common cases once enabled. If a secret is printed anyway, say so and recommend rotating it.
 2. **The user enters secrets, not Claude.** For a new token, give the user the command from `oc-remote.sh --print-secret-cmd <NAME>` to run in their own terminal. It prompts with masked input.
 3. **Stage, validate, back up, then apply.** Never edit the live `openclaw.json` in place. Write a staged copy, run `OPENCLAW_CONFIG_PATH=<staged> openclaw config validate`, back up the live file, swap it in, restart, and check. `stage-agent.py` and `apply-config.sh` do this for new agents; follow the same pattern by hand for other changes. Do not pipe `openclaw config validate` into `tail` under `set -e`; capture to a file first.
 4. **Watch RAM.** Small VPSes have little memory. Every `openclaw` CLI call starts Node (hundreds of MB). Check `MemAvailable` before restarts or heavy commands; `apply-config.sh` refuses below `MIN_FREE_MB`. `openclaw agent --local` is refused while the gateway runs.
 5. **Show the change and get a yes before applying** anything that restarts the gateway, changes an agent, or posts to Telegram.
 6. **Run `preflight.sh` before the first change in a session.** If it FAILs, stop and tell the user what does not match instead of adapting the scripts on the fly.
 7. **Never pass newline-separated lists into a remote command line** from zsh. Put them in a file and attach it.
+
+## Optional secret guard
+
+`${CLAUDE_PLUGIN_ROOT}/scripts/guard.py` is a `PreToolUse` hook for Bash and Read that the user enables in their own settings; the plugin doesn't install it. If the user asks to enable it, or before the first VM change in a session when `~/.claude/hooks/openclaw-ops-guard.py` doesn't exist:
+
+1. Offer to enable it and show the exact change first.
+2. On a yes: copy `guard.py` to `~/.claude/hooks/openclaw-ops-guard.py`, and add a `PreToolUse` entry with matcher `Bash|Read` and command `python3 "$HOME/.claude/hooks/openclaw-ops-guard.py"` (timeout 10) to `~/.claude/settings.json`, merging with any existing hooks.
+3. Tell the user to restart Claude Code for it to take effect.
 
 ## References
 

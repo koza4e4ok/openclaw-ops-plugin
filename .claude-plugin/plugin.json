@@ -1,7 +1,7 @@
 {
   "name": "openclaw-ops",
   "displayName": "OpenClaw Ops",
-  "version": "0.2.4",
+  "version": "0.3.0",
   "description": "Unofficial toolkit for operating a self-hosted OpenClaw gateway over SSH: safety rules, health checks, and a guided flow for adding a Telegram bot agent. Not affiliated with OpenClaw.",
   "author": {
     "name": "koza4e4ok",
