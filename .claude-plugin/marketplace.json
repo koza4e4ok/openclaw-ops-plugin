@@ -5,14 +5,14 @@
   },
   "metadata": {
     "description": "Unofficial Claude Code tooling for running an OpenClaw gateway",
-    "version": "0.4.0"
+    "version": "0.4.1"
   },
   "plugins": [
     {
       "name": "openclaw-ops",
       "source": "./",
       "description": "Unofficial toolkit for operating a self-hosted OpenClaw gateway over SSH: safety rules, health checks, and a guided flow for adding a Telegram bot agent. Not affiliated with OpenClaw.",
-      "version": "0.4.0"
+      "version": "0.4.1"
     }
   ]
 }

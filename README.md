@@ -4,6 +4,8 @@
 
 It gives Claude the safety rules for working on a live gateway, a read-only health report, and a guided flow for adding a new Telegram bot agent with a staged, validated and backed-up config change.
 
+It is distributed from this GitHub repository, not through Claude's plugin directory (the directory only accepts scripts from Verified organizations). Install it with the commands under [Setup](#setup).
+
 ## Requirements
 
 - An OpenClaw gateway (tested with 2026.10.x) running as a **systemd user service** of a dedicated Unix user (default `openclaw`, unit `openclaw-gateway`).
@@ -56,7 +58,7 @@ Run `preflight.sh` (below) to check a VM against these assumptions before changi
 
 ## Optional secret guard
 
-`scripts/guard.py` is a `PreToolUse` hook that stops Claude from running commands that would print secrets. The directory doesn't allow plugins to install command hooks automatically, so you turn it on yourself:
+`scripts/guard.py` is a `PreToolUse` hook that stops Claude from running commands that would print secrets. It runs before every Bash and Read call in every project, so the plugin doesn't install it; you turn it on yourself:
 
 1. Copy it to a stable path (the plugin's own folder changes with each version):
 
@@ -106,7 +108,7 @@ This plugin collects no data and sends nothing to its author or any third party.
 ```bash
 python3 -m unittest discover -s tests
 ruff check . && ruff format --check .
-claude plugin validate . --profile directory
+claude plugin validate .
 ```
 
 After editing a local install, bump `version` in `.claude-plugin/plugin.json` and run `claude plugin update openclaw-ops@openclaw-ops`.
