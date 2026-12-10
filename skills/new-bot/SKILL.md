@@ -40,7 +40,7 @@ Draft `spec.json` in the scratchpad from `$ARGUMENTS` and the team context, fill
 | `thinkingDefault`, `ttsPersona`, `avatar`                                   | no       | `avatar` is `avatars/<file>`                                |
 | `roleTitle`, `persona`, `vibe`, `mission`, `standardResponse`, `boundaries` | yes      | prose for SOUL/IDENTITY                                     |
 | `personality`, `roleBullets`                                                | yes      | lists of bullet strings                                     |
-| `secretName`                                                                | no       | default `$SECRET_NAME_PREFIX<ID>`                           |
+| `secretName`                                                                | no       | default `$BOT_STORE_PREFIX<ID>`                           |
 
 Match the voice of the existing SOUL.md files: short, concrete, owner-facing. Boundaries must say what the agent never does (merge, publish, approve, post outside its account).
 

@@ -28,16 +28,15 @@ load_config() {
 die() { echo "oc-remote: $*" >&2; exit 2; }
 
 load_config
-: "${OPENCLAW_HOST:?set OPENCLAW_HOST in $CONFIG or your shell}"
-: "${OPENCLAW_SSH_KEY:?set OPENCLAW_SSH_KEY in $CONFIG or your shell}"
-OPENCLAW_SSH_KEY="${OPENCLAW_SSH_KEY/#\~/$HOME}"
+: "${OPENCLAW_HOST:?set OPENCLAW_HOST (a Host alias from ~/.ssh/config) in $CONFIG or your shell}"
 OPENCLAW_USER="${OPENCLAW_USER:-openclaw}"
 OPENCLAW_HOME="${OPENCLAW_HOME:-/home/$OPENCLAW_USER/.openclaw}"
 MIN_FREE_MB="${MIN_FREE_MB:-150}"
 OPENCLAW_GATEWAY_UNIT="${OPENCLAW_GATEWAY_UNIT:-openclaw-gateway}"
-SECRET_NAME_PREFIX="${SECRET_NAME_PREFIX:-TELEGRAM_BOT_TOKEN_}"
+BOT_STORE_PREFIX="${BOT_STORE_PREFIX:-TELEGRAM_BOT_TOKEN_}"
 
-SSH=(ssh -i "$OPENCLAW_SSH_KEY" -o IdentitiesOnly=yes -o ConnectTimeout=15)
+# The user, key and other connection options come from the user's ~/.ssh/config entry.
+SSH=(ssh -o ConnectTimeout=15)
 
 if [[ "${1:-}" == "--print-secret-cmd" ]]; then
   name="${2:-}"
@@ -90,7 +89,7 @@ emit_file() {
     "$OPENCLAW_USER" "$OPENCLAW_HOME" "$MIN_FREE_MB" "${FORCE_LOW_MEM:-0}"
   printf 'export TELEGRAM_GROUP_ID=%q OWNER_NAME=%q TEMPLATE_AGENT=%q\n' \
     "${TELEGRAM_GROUP_ID:-}" "${OWNER_NAME:-}" "${TEMPLATE_AGENT:-main}"
-  printf 'export OPENCLAW_GATEWAY_UNIT=%q SECRET_NAME_PREFIX=%q\n' "$OPENCLAW_GATEWAY_UNIT" "$SECRET_NAME_PREFIX"
+  printf 'export OPENCLAW_GATEWAY_UNIT=%q BOT_STORE_PREFIX=%q\n' "$OPENCLAW_GATEWAY_UNIT" "$BOT_STORE_PREFIX"
   echo 'OC_TMP=$(mktemp -d /tmp/oc-ops.XXXXXX); export OC_TMP'
   echo 'trap '\''rm -rf "$OC_TMP"'\'' EXIT'
   for i in "${!attach_names[@]}"; do
@@ -107,6 +106,6 @@ emit_file() {
   if [[ $as_root -eq 1 ]]; then
     printf '%s "$OC_TMP/%s" "$@" </dev/null\n' "$interp" "$sname"
   else
-    printf 'sudo -u "$OPENCLAW_USER" -H env OC_TMP="$OC_TMP" OPENCLAW_HOME="$OPENCLAW_HOME" MIN_FREE_MB="$MIN_FREE_MB" FORCE_LOW_MEM="$FORCE_LOW_MEM" TELEGRAM_GROUP_ID="$TELEGRAM_GROUP_ID" OWNER_NAME="$OWNER_NAME" TEMPLATE_AGENT="$TEMPLATE_AGENT" OPENCLAW_GATEWAY_UNIT="$OPENCLAW_GATEWAY_UNIT" SECRET_NAME_PREFIX="$SECRET_NAME_PREFIX" XDG_RUNTIME_DIR="/run/user/$(id -u "$OPENCLAW_USER")" %s "$OC_TMP/%s" "$@" </dev/null\n' "$interp" "$sname"
+    printf 'sudo -u "$OPENCLAW_USER" -H env OC_TMP="$OC_TMP" OPENCLAW_HOME="$OPENCLAW_HOME" MIN_FREE_MB="$MIN_FREE_MB" FORCE_LOW_MEM="$FORCE_LOW_MEM" TELEGRAM_GROUP_ID="$TELEGRAM_GROUP_ID" OWNER_NAME="$OWNER_NAME" TEMPLATE_AGENT="$TEMPLATE_AGENT" OPENCLAW_GATEWAY_UNIT="$OPENCLAW_GATEWAY_UNIT" BOT_STORE_PREFIX="$BOT_STORE_PREFIX" XDG_RUNTIME_DIR="/run/user/$(id -u "$OPENCLAW_USER")" %s "$OC_TMP/%s" "$@" </dev/null\n' "$interp" "$sname"
   fi
 } | "${SSH[@]}" -o BatchMode=yes "$OPENCLAW_HOST" bash -s

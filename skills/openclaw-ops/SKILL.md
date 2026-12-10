@@ -9,7 +9,7 @@ The gateway runs on a small VPS as a systemd user service owned by `$OPENCLAW_US
 
 ## Connection
 
-Settings come from `~/.config/openclaw-ops/config.env` (template: `${CLAUDE_PLUGIN_ROOT}/config.example.env`); variables already exported in the shell win. If neither has `OPENCLAW_HOST`, ask the user for the values and offer to write the file.
+Settings come from `~/.config/openclaw-ops/config.env` (template: `${CLAUDE_PLUGIN_ROOT}/config.example.env`); variables already exported in the shell win. If neither has `OPENCLAW_HOST`, ask the user for the values and offer to write the file. `OPENCLAW_HOST` is a `Host` alias from the user's `~/.ssh/config`, which holds the address, user and login settings; the plugin never reads or handles key files itself. If the alias doesn't exist yet, show the user the README's example entry and let them add their own login settings.
 
 Run anything on the VM through the helper, never by building an ssh command line with interpolated values:
 

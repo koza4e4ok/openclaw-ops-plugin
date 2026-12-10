@@ -12,7 +12,7 @@ Paths below use `$OPENCLAW_HOME` (default `/home/openclaw/.openclaw`).
 
 - `agents.defaults`: default workspace, model, `systemAgent.agentId` (the first-contact agent), `maxConcurrent`, heartbeat.
 - `agents.entries.<id>`: one agent, with `name`, `workspace`, `agentDir`, `identity` (name, theme, emoji, avatar), `model` (primary and fallbacks), `tools` (`profile`, `alsoAllow`, `agentToAgent.send`, and `exec.mode` for shell-tool approval), `groupChat.mentionPatterns`, `subagents.allowAgents`, and optionally `thinkingDefault` and `tts.persona`.
-- `channels.telegram.accounts.<id>`: one bot, with `groups.<group_id>.requireMention`, `topics.<topic_id>.requireMention`, and `botToken`, which points at a secret-store entry named `<SECRET_NAME_PREFIX><ID>` (default prefix `TELEGRAM_BOT_TOKEN_`) instead of holding the token. The system agent uses account `default`.
+- `channels.telegram.accounts.<id>`: one bot, with `groups.<group_id>.requireMention`, `topics.<topic_id>.requireMention`, and `botToken`, which points at a secret-store entry named `<BOT_STORE_PREFIX><ID>` (default prefix `TELEGRAM_BOT_TOKEN_`) instead of holding the token. The system agent uses account `default`.
 - `channels.telegram`: `dmPolicy` and `groupPolicy` allowlists (`allowFrom`, `groupAllowFrom`), so only the owner triggers agents.
 - `bindings[]`: routing entries `{type: route, agentId, match: {channel: telegram, accountId}}`. The system agent also has a catch-all binding for every account.
 

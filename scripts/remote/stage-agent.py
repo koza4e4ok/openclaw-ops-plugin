@@ -64,7 +64,7 @@ def build(
         spec,
         "secretName",
         r"[A-Z][A-Z0-9_]{0,127}",
-        f"{os.environ.get('SECRET_NAME_PREFIX', 'TELEGRAM_BOT_TOKEN_')}{aid.upper()}",
+        f"{os.environ.get('BOT_STORE_PREFIX', 'TELEGRAM_BOT_TOKEN_')}{aid.upper()}",
     )
     model = spec.get("model") or {}
     if not isinstance(model.get("primary"), str):
