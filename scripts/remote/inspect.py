@@ -11,7 +11,7 @@ import re
 import sys
 from typing import Any
 
-HOME = os.environ.get("OPENCLAW_HOME", os.path.expanduser("~/.openclaw"))
+HOME = os.environ.get("OPENCLAW_STATE_DIR", os.path.expanduser("~/.openclaw"))
 CONFIG = os.path.join(HOME, "openclaw.json")
 SECRET_KEY = re.compile(
     r"token|secret|password|apikey|api_key|private|credential", re.I

@@ -45,7 +45,7 @@ Run `preflight.sh` (below) to check a VM against these assumptions before changi
 
    Add the login settings you normally use for that server (an `IdentityFile` line, an SSH agent or a hardware key). Check that `ssh openclaw-vm true` works without a prompt.
 
-3. Copy `config.example.env` to `~/.config/openclaw-ops/config.env` and fill it in, with `OPENCLAW_HOST` set to that alias. Shell variables with the same names override the file.
+3. Copy `config.example.env` to `~/.config/openclaw-ops/config.env` and fill it in, with `OPENCLAW_HOST` set to that alias. Shell variables with the same names override the file. `OPENCLAW_STATE_DIR` is the gateway's state directory (before 0.4.2 it was called `OPENCLAW_HOME`; an old `OPENCLAW_HOME` line in the file is still read as the state dir, but rename it, since the `openclaw` CLI gives that name a different meaning).
 4. Check the VM:
 
    ```bash
@@ -88,7 +88,7 @@ The guard reads `GUARD_EXTRA_PATHS` and `OPENCLAW_OPS_GUARD` from `~/.config/ope
 ## Security model
 
 - **Secrets never pass through Claude.** `/new-bot` prints a command you run in your own terminal; `openclaw secrets store set` prompts with masked input. Claude only checks that the name exists (`secret-exists.sh`).
-- **What runs as root:** `oc-remote.sh` connects to the `$OPENCLAW_HOST` alias from your `~/.ssh/config` (typically as root) and drops to the gateway user with `sudo -u` for everything except `health.sh`, which reads system timers and the journal. No script writes outside `$OPENCLAW_HOME` and `/tmp/oc-ops.*` (removed after each run).
+- **What runs as root:** `oc-remote.sh` connects to the `$OPENCLAW_HOST` alias from your `~/.ssh/config` (typically as root) and drops to the gateway user with `sudo -u` for everything except `health.sh`, which reads system timers and the journal. No script writes outside `$OPENCLAW_STATE_DIR` and `/tmp/oc-ops.*` (removed after each run).
 - **Config changes:** staged copy → `openclaw config validate` → backup `openclaw.json.bak-<timestamp>` → swap → restart → check. Refuses to restart when RAM is below `MIN_FREE_MB` unless `FORCE_LOW_MEM=1`.
 - **Rollback:** `oc-remote.sh rollback.sh <backup>` restores a backup (keeping a `pre-rollback` copy) and restarts the gateway.
 - **Secret guard (opt-in):** once you enable it, runs before every Bash and Read call. It only matches OpenClaw secret paths, SSH private keys and `openclaw.json` inside an OpenClaw state dir or over ssh, so OpenClaw source checkouts are not affected. Add your own secret paths with `GUARD_EXTRA_PATHS`, or turn it off with `OPENCLAW_OPS_GUARD=off`. It is a safety net, not a sandbox.
@@ -99,7 +99,7 @@ The guard reads `GUARD_EXTRA_PATHS` and `OPENCLAW_OPS_GUARD` from `~/.config/ope
 This plugin collects no data and sends nothing to its author or any third party.
 
 - It runs on your machine inside Claude Code and connects only to the server you configure (`OPENCLAW_HOST`), over SSH, using the login settings in your own `~/.ssh/config`. The plugin never reads key files, tokens or passwords. Your settings stay in `~/.config/openclaw-ops/config.env`.
-- On that server it reads the OpenClaw config, systemd state and logs to answer your requests, and writes only under `$OPENCLAW_HOME` and a temporary `/tmp/oc-ops.*` folder that is deleted after each run.
+- On that server it reads the OpenClaw config, systemd state and logs to answer your requests, and writes only under `$OPENCLAW_STATE_DIR` and a temporary `/tmp/oc-ops.*` folder that is deleted after each run.
 - What it reads is shown to Claude in your session, the same as any command Claude runs for you. Secret values are redacted, and the optional secret guard blocks commands that would print them.
 - It has no telemetry, analytics or network calls of its own.
 

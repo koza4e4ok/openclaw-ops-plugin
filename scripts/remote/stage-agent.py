@@ -1,7 +1,7 @@
 """Stage a new Telegram bot agent into a copy of openclaw.json and validate it.
 
 Reads the agent spec from $OC_TMP/spec.json (see skills/new-bot/SKILL.md for the fields),
-writes $OPENCLAW_HOME/staging/openclaw.<id>.<timestamp>.json and runs
+writes $OPENCLAW_STATE_DIR/staging/openclaw.<id>.<timestamp>.json and runs
 `openclaw config validate` against it. The live config is never touched.
 """
 
@@ -14,7 +14,7 @@ import sys
 import time
 from typing import Any
 
-HOME = os.environ.get("OPENCLAW_HOME", os.path.expanduser("~/.openclaw"))
+HOME = os.environ.get("OPENCLAW_STATE_DIR", os.path.expanduser("~/.openclaw"))
 CONFIG = os.path.join(HOME, "openclaw.json")
 GROUP = os.environ.get("TELEGRAM_GROUP_ID", "")
 SECRET_VALUE = re.compile(

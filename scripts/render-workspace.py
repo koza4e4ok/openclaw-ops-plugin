@@ -40,6 +40,8 @@ def load_config() -> dict[str, str]:
             m = re.match(r"^([A-Z_][A-Z0-9_]*)=(.*)$", line.strip())
             if m:
                 cfg[m.group(1)] = m.group(2).strip("'\"")
+        if "OPENCLAW_HOME" in cfg:
+            cfg.setdefault("OPENCLAW_STATE_DIR", cfg.pop("OPENCLAW_HOME"))
     cfg.update(
         {
             k: v
@@ -70,7 +72,7 @@ def main() -> None:
     values.update(
         {
             "owner": cfg.get("OWNER_NAME", "the owner"),
-            "home": cfg.get("OPENCLAW_HOME", "/home/openclaw/.openclaw"),
+            "home": cfg.get("OPENCLAW_STATE_DIR", "/home/openclaw/.openclaw"),
             "group": cfg.get("TELEGRAM_GROUP_ID", ""),
             "today": datetime.date.today().isoformat(),
             "avatar": spec.get("avatar", "(none yet)"),

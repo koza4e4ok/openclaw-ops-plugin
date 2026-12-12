@@ -1,6 +1,6 @@
 # OpenClaw VM architecture
 
-Paths below use `$OPENCLAW_HOME` (default `/home/openclaw/.openclaw`).
+Paths below use `$OPENCLAW_STATE_DIR` (default `/home/openclaw/.openclaw`).
 
 ## Processes
 
@@ -22,10 +22,10 @@ Model refs are `provider/model`, optionally `@provider:profile`. A model pinned 
 
 ## Workspaces
 
-- `agents.defaults.workspace` (usually `$OPENCLAW_HOME/workspace`, the system agent's); new agents get `workspace-<id>` next to it. Each entry's `workspace` key is authoritative. Each is its own git repo.
+- `agents.defaults.workspace` (usually `$OPENCLAW_STATE_DIR/workspace`, the system agent's); new agents get `workspace-<id>` next to it. Each entry's `workspace` key is authoritative. Each is its own git repo.
 - Files: `SOUL.md` (persona, mission, "How to reply", boundaries), `IDENTITY.md`, `AGENTS.md` (role, handoffs, then shared conventions from "## First Run" on), `USER.md` (owner directives), `avatars/`, `memory/`.
-- Agent state: `$OPENCLAW_HOME/agents/<id>/agent/openclaw-agent.sqlite` (sessions, memory index) and `agents/<id>/sessions`.
-- Shared docs for all agents: `$OPENCLAW_HOME/shared-knowledge/` (`team.md`, `conventions.md`, `handoffs.md`, `decisions/` ADRs, `projects/`, `runbooks/`).
+- Agent state: `$OPENCLAW_STATE_DIR/agents/<id>/agent/openclaw-agent.sqlite` (sessions, memory index) and `agents/<id>/sessions`.
+- Shared docs for all agents: `$OPENCLAW_STATE_DIR/shared-knowledge/` (`team.md`, `conventions.md`, `handoffs.md`, `decisions/` ADRs, `projects/`, `runbooks/`).
 
 ## Secret store
 
@@ -35,6 +35,6 @@ Model refs are `provider/model`, optionally `@provider:profile`. A model pinned 
 
 ## Ops
 
-- `$OPENCLAW_HOME/ops/`: scripts behind user timers (`openclaw-backup`, `-health`, `-cost`, `-eval`, `-pr-review`, `-issue-to-pr`, `-sentry`). List with `systemctl --user list-timers`.
+- `$OPENCLAW_STATE_DIR/ops/`: scripts behind user timers (`openclaw-backup`, `-health`, `-cost`, `-eval`, `-pr-review`, `-issue-to-pr`, `-sentry`). List with `systemctl --user list-timers`.
 - Root timers may exist for OS-level jobs (for example a weekly update). List with `systemctl list-timers`.
-- Config backups: `openclaw.json.bak-<timestamp>` next to the live file; staged configs in `$OPENCLAW_HOME/staging/`.
+- Config backups: `openclaw.json.bak-<timestamp>` next to the live file; staged configs in `$OPENCLAW_STATE_DIR/staging/`.

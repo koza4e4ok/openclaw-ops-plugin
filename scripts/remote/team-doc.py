@@ -11,7 +11,7 @@ import shutil
 import sys
 import time
 
-HOME = os.environ.get("OPENCLAW_HOME", os.path.expanduser("~/.openclaw"))
+HOME = os.environ.get("OPENCLAW_STATE_DIR", os.path.expanduser("~/.openclaw"))
 PATH = os.path.join(HOME, "shared-knowledge", "team.md")
 
 

@@ -7,7 +7,7 @@ set -euo pipefail
 unit="${OPENCLAW_GATEWAY_UNIT:-openclaw-gateway}"
 
 staged="${1:?usage: apply-config.sh <staged-path>}"
-live="$OPENCLAW_HOME/openclaw.json"
+live="$OPENCLAW_STATE_DIR/openclaw.json"
 
 systemctl --user cat "$unit" >/dev/null 2>&1 || {
   echo "apply-config: no systemd user unit '$unit'; run preflight.sh and set OPENCLAW_GATEWAY_UNIT" >&2
@@ -15,8 +15,8 @@ systemctl --user cat "$unit" >/dev/null 2>&1 || {
 }
 
 case "$(realpath "$staged")" in
-  "$OPENCLAW_HOME"/staging/openclaw.*.json) ;;
-  *) echo "apply-config: staged file must be under $OPENCLAW_HOME/staging/" >&2; exit 2 ;;
+  "$OPENCLAW_STATE_DIR"/staging/openclaw.*.json) ;;
+  *) echo "apply-config: staged file must be under $OPENCLAW_STATE_DIR/staging/" >&2; exit 2 ;;
 esac
 
 avail=$(awk '/^MemAvailable:/ {print int($2/1024)}' /proc/meminfo)

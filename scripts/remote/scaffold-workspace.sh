@@ -7,12 +7,12 @@ set -euo pipefail
 
 aid="${1:?usage: scaffold-workspace.sh <agent_id>}"
 [[ "$aid" =~ ^[a-z][a-z0-9_]{1,31}$ ]] || { echo "scaffold: bad agent id" >&2; exit 2; }
-{ read -r ws; read -r tmpl_ws; } < <(python3 - "$OPENCLAW_HOME/openclaw.json" "$aid" "$TEMPLATE_AGENT" <<'PY'
+{ read -r ws; read -r tmpl_ws; } < <(python3 - "$OPENCLAW_STATE_DIR/openclaw.json" "$aid" "$TEMPLATE_AGENT" <<'PY'
 import json, os, sys
 c = json.load(open(sys.argv[1]))
 agents = c.get("agents", {})
 default_ws = agents.get("defaults", {}).get("workspace", "")
-base = os.path.dirname(default_ws.rstrip("/")) if default_ws else os.environ["OPENCLAW_HOME"]
+base = os.path.dirname(default_ws.rstrip("/")) if default_ws else os.environ["OPENCLAW_STATE_DIR"]
 print(os.path.join(base, f"workspace-{sys.argv[2]}"))
 print(agents.get("entries", {}).get(sys.argv[3], {}).get("workspace") or default_ws)
 PY
@@ -33,8 +33,8 @@ else
   echo "scaffold: warning: no '## First Run' section in $tmpl; AGENTS.md has only role and handoffs" >&2
 fi
 
-mkdir -p "$OPENCLAW_HOME/agents/$aid/sessions"
-install -d -m 700 "$OPENCLAW_HOME/agents/$aid/agent"
+mkdir -p "$OPENCLAW_STATE_DIR/agents/$aid/sessions"
+install -d -m 700 "$OPENCLAW_STATE_DIR/agents/$aid/agent"
 
 git -C "$ws" init -q -b main
 git -C "$ws" add -A

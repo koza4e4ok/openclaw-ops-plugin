@@ -9,7 +9,13 @@ GUARD = Path(__file__).resolve().parent.parent / "scripts" / "guard.py"
 CLEAN_ENV = {
     k: v
     for k, v in os.environ.items()
-    if k not in ("OPENCLAW_HOME", "OPENCLAW_OPS_GUARD", "GUARD_EXTRA_PATHS")
+    if k
+    not in (
+        "OPENCLAW_STATE_DIR",
+        "OPENCLAW_HOME",
+        "OPENCLAW_OPS_GUARD",
+        "GUARD_EXTRA_PATHS",
+    )
 }
 CLEAN_ENV["OPENCLAW_OPS_CONFIG"] = "/nonexistent/config.env"
 
@@ -50,14 +56,16 @@ class GuardTest(unittest.TestCase):
         ]:
             with self.subTest(path=path):
                 self.assertEqual(run("Read", file_path=path), "deny")
-        self.assertEqual(
-            run(
-                "Read",
-                env={"OPENCLAW_HOME": "/srv/claw"},
-                file_path="/srv/claw/openclaw.json",
-            ),
-            "deny",
-        )
+        for var in ("OPENCLAW_STATE_DIR", "OPENCLAW_HOME"):
+            with self.subTest(var=var):
+                self.assertEqual(
+                    run(
+                        "Read",
+                        env={var: "/srv/claw"},
+                        file_path="/srv/claw/openclaw.json",
+                    ),
+                    "deny",
+                )
 
     def test_allows(self) -> None:
         for cmd in [

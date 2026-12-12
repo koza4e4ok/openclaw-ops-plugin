@@ -37,7 +37,7 @@ else
   fail "no systemd user unit '$unit' for $(id -un); set OPENCLAW_GATEWAY_UNIT"
 fi
 
-python3 - "$OPENCLAW_HOME/openclaw.json" <<'PY'
+python3 - "$OPENCLAW_STATE_DIR/openclaw.json" <<'PY'
 import json, os, sys
 
 path = sys.argv[1]

@@ -41,7 +41,7 @@ for svc in openclaw-backup openclaw-health openclaw-cost openclaw-eval; do
 done
 
 section "agents"
-python3 - "$OPENCLAW_HOME" <<'PY'
+python3 - "$OPENCLAW_STATE_DIR" <<'PY'
 import json, os, sys
 
 home = sys.argv[1]
@@ -68,14 +68,14 @@ PY
 
 if [[ "${1:-}" == "--deep" ]]; then
   section "session DB check (deep)"
-  mapfile -t configured < <(python3 -c 'import json, sys; print("\n".join(json.load(open(sys.argv[1])).get("agents", {}).get("entries", {})))' "$OPENCLAW_HOME/openclaw.json")
+  mapfile -t configured < <(python3 -c 'import json, sys; print("\n".join(json.load(open(sys.argv[1])).get("agents", {}).get("entries", {})))' "$OPENCLAW_STATE_DIR/openclaw.json")
   for a in "${configured[@]}"; do
     if (( $(avail_mb) < MIN_FREE_MB )); then
       echo "skipped from $a on: MemAvailable $(avail_mb) MB < $MIN_FREE_MB"
       break
     fi
     printf '%s: ' "$a"
-    (cd ~"$OPENCLAW_USER" && u timeout 180 openclaw doctor --session-sqlite inspect --session-sqlite-agent "$a" 2>&1 | tail -n 3 | paste -sd' ')
+    (cd "$(getent passwd "$OPENCLAW_USER" | cut -d: -f6)" && u timeout 180 openclaw doctor --session-sqlite inspect --session-sqlite-agent "$a" 2>&1 | tail -n 3 | paste -sd' ')
   done
 fi
 exit 0

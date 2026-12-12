@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 os.environ["TELEGRAM_GROUP_ID"] = "-1000000000001"
-os.environ["OPENCLAW_HOME"] = "/home/openclaw/.openclaw"
+os.environ["OPENCLAW_STATE_DIR"] = "/home/openclaw/.openclaw"
 spec_ = importlib.util.spec_from_file_location(
     "stage_agent", ROOT / "scripts" / "remote" / "stage-agent.py"
 )

@@ -31,7 +31,7 @@ SSH_KEY_READ = re.compile(
 CONFIG_DUMP = re.compile(
     r"\b(cat|less|more|head|tail|bat|jq|nl)\b[^|;&\n]*openclaw\.json"
 )
-GATEWAY_CONTEXT = re.compile(r"\.openclaw\b|OPENCLAW_HOME|\bssh\s")
+GATEWAY_CONTEXT = re.compile(r"\.openclaw\b|OPENCLAW_(STATE_DIR|HOME)\b|\bssh\s")
 STATE_CONFIG = re.compile(r"/\.openclaw/openclaw\.json(\.(bak|pre-rollback)[^/]*)?$")
 SECRET_GET = re.compile(r"\bopenclaw\s+secrets\s+store\s+get\b")
 
@@ -83,7 +83,7 @@ def check_bash(cmd: str, secrets: re.Pattern[str]) -> str | None:
 def check_read(path: str, secrets: re.Pattern[str]) -> str | None:
     if secrets.search(path) or SSH_KEY.search(path):
         return "Reading this file would expose a secret or private key."
-    home = os.environ.get("OPENCLAW_HOME")
+    home = os.environ.get("OPENCLAW_STATE_DIR") or os.environ.get("OPENCLAW_HOME")
     in_home = (
         bool(home)
         and os.path.basename(path).startswith("openclaw.json")

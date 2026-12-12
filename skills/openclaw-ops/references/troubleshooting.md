@@ -13,7 +13,7 @@ Symptom: journal shows `FATAL ERROR ... heap out of memory`; agents stop answeri
 A plain restart does not fix it.
 
 1. `systemctl --user stop <unit>`
-2. Back up `$OPENCLAW_HOME/agents/<id>/agent/` (all `openclaw-agent.sqlite*` files).
+2. Back up `$OPENCLAW_STATE_DIR/agents/<id>/agent/` (all `openclaw-agent.sqlite*` files).
 3. From the gateway user's home (not `/root`, or the gateway restore step fails with EACCES): `openclaw doctor --fix --non-interactive`
 4. `systemctl --user start <unit>`
 
@@ -40,4 +40,4 @@ The npm global prefix is owned by root, so the gateway user cannot update itself
 
 ## Rolling back a config change
 
-`oc-remote.sh rollback.sh $OPENCLAW_HOME/openclaw.json.bak-<timestamp>` restores the backup (keeping a `pre-rollback` copy) and restarts the gateway.
+`oc-remote.sh rollback.sh $OPENCLAW_STATE_DIR/openclaw.json.bak-<timestamp>` restores the backup (keeping a `pre-rollback` copy) and restarts the gateway.
