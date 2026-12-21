@@ -50,6 +50,11 @@ class OcRemoteTest(unittest.TestCase):
         self.assertIn("OPENCLAW_STATE_DIR=/home/openclaw/.openclaw", out)
         self.assertNotIn("OPENCLAW_HOME", out)
 
+    def test_sends_shared_files(self) -> None:
+        out = self.remote_script("OPENCLAW_HOST=vm\n")
+        self.assertIn("$OC_TMP/gateway.sh", out)
+        self.assertIn("$OC_TMP/staging.py", out)
+
 
 if __name__ == "__main__":
     unittest.main()
