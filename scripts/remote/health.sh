@@ -21,11 +21,32 @@ u systemctl --user show "$unit" -p ActiveState,SubState,ActiveEnterTimestamp,NRe
 pid=$(u systemctl --user show "$unit" -p MainPID --value)
 [[ "$pid" =~ ^[1-9][0-9]*$ ]] && ps -o rss=,etime= -p "$pid" | awk '{printf "gateway RSS: %d MB, running for %s\n", $1/1024, $2}'
 
+journal() { journalctl _SYSTEMD_USER_UNIT="$unit.service" _UID="$uid" --since "-24h" --no-pager -o cat 2>/dev/null; }
+
 section "gateway journal, last 24h"
-journalctl _SYSTEMD_USER_UNIT="$unit.service" _UID="$uid" --since "-24h" --no-pager -o cat 2>/dev/null \
-  | grep -oiE 'heap out of memory|FATAL ERROR|database is locked|checkpoint expired|ECONNRESET|429|rate.?limit' \
-  | sort | uniq -c | sort -rn || true
+journal \
+  | grep -oiE 'heap out of memory|FATAL ERROR|database is locked|checkpoint expired|no such column|integrity check timed out|ECONNRESET|status=(402|429|5[0-9]{2})|credits are depleted|spending cap|rate-limit retry wait' \
+  | tr '[:upper:]' '[:lower:]' | sort | uniq -c | sort -rn || true
 echo "(counts only; no message content shown)"
+
+section "answered by a fallback model, last 24h"
+journal | python3 -c '
+import collections, re, sys
+
+pattern = re.compile(r"decision=candidate_succeeded requested=([^\s@]+)\S* candidate=([^\s@]+)")
+stamp = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d")
+counts, last = collections.Counter(), {}
+for line in sys.stdin:
+    m = pattern.search(line)
+    if m and m[1] != m[2]:
+        counts[m.groups()] += 1
+        t = stamp.match(line)
+        last[m.groups()] = t[0] if t else "?"
+for (wanted, used), n in counts.most_common():
+    print(f"{n:5d}  {wanted} -> {used}  (last {last[wanted, used]})")
+if not counts:
+    print("none")
+'
 
 section "failed units"
 u systemctl --user list-units --failed --no-legend --no-pager || true
@@ -60,10 +81,10 @@ for aid in sorted(set(dirs) | set(entries)):
     print(f"{aid:<20} db {size} MB  workspace {'ok' if os.path.isdir(ws) else 'MISSING'}")
 
 print("\n== housekeeping")
-backups = [f for f in os.listdir(home) if f.startswith("openclaw.json.bak")]
+backups = [f for f in os.listdir(home) if f.startswith(("openclaw.json.bak", "openclaw.json.pre-rollback"))]
 staging = os.path.join(home, "staging")
 print(f"config backups: {len(backups)}")
-print(f"staged configs: {len(os.listdir(staging)) if os.path.isdir(staging) else 0}")
+print(f"staged configs: {sum(f.endswith('.json') for f in os.listdir(staging)) if os.path.isdir(staging) else 0}")
 PY
 
 if [[ "${1:-}" == "--deep" ]]; then
