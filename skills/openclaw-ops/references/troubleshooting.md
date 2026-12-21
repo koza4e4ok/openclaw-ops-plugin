@@ -23,6 +23,24 @@ Read-only check per agent: `openclaw doctor --session-sqlite inspect --session-s
 
 The npm global prefix is owned by root, so the gateway user cannot update itself. Updates go through a root job (`npm i -g openclaw@latest`, then restart the user service). Do not chown `/usr/lib/node_modules`.
 
+## Turns time out right after a restart
+
+`systemctl` reports the gateway active within seconds, but integrity checks and backfills keep a small VPS busy for about 10 minutes, and turns can time out meanwhile. Check `uptime`: wait for the load to drop before testing agents or concluding that a change broke something. "integrity check timed out" means a database was not verified, not that it is damaged.
+
+## Agents answer with the wrong model, or not at all
+
+`health.sh` lists which fallback models answered and counts provider errors:
+
+- `status=429` with `spending cap`: the provider project's monthly cap is reached. Only the user can raise it.
+- `status=402` / `credits are depleted`: prepaid credits are used up.
+- `rate-limit retry wait`: a quota that resets hours or days later, such as a weekly subscription limit. Schedule heavy jobs after the reset, not just before it.
+
+Fallbacks from the same provider account don't help when an account-wide limit is hit, so give each agent a fallback from another provider.
+
+## "no such column" after an update
+
+The database schema is behind the installed version. Check whether the message comes from `state/openclaw.sqlite` or an agent DB, stop the gateway, back up that database, then run `openclaw doctor --fix --non-interactive`. The doctor can take 20 minutes or more and copies every agent DB, so check free disk space first.
+
 ## Tool policy gotchas
 
 - To make an agent tool-less, set `tools.allow: []` **and** turn Code Mode off; a profile or deny list alone still leaves Code Mode exec.
@@ -40,4 +58,4 @@ The npm global prefix is owned by root, so the gateway user cannot update itself
 
 ## Rolling back a config change
 
-`oc-remote.sh rollback.sh $OPENCLAW_STATE_DIR/openclaw.json.bak-<timestamp>` restores the backup (keeping a `pre-rollback` copy) and restarts the gateway.
+`oc-remote.sh rollback.sh $OPENCLAW_STATE_DIR/openclaw.json.bak-<timestamp>` shows which settings would change. Add `--yes` before the path to restore the backup and restart the gateway. It keeps the replaced config as `openclaw.json.pre-rollback-<timestamp>`, which `rollback.sh` also accepts, so a rollback can be undone.

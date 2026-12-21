@@ -37,4 +37,4 @@ Model refs are `provider/model`, optionally `@provider:profile`. A model pinned 
 
 - `$OPENCLAW_STATE_DIR/ops/`: scripts behind user timers (`openclaw-backup`, `-health`, `-cost`, `-eval`, `-pr-review`, `-issue-to-pr`, `-sentry`). List with `systemctl --user list-timers`.
 - Root timers may exist for OS-level jobs (for example a weekly update). List with `systemctl list-timers`.
-- Config backups: `openclaw.json.bak-<timestamp>` next to the live file; staged configs in `$OPENCLAW_STATE_DIR/staging/`.
+- Config backups: `openclaw.json.bak-<timestamp>` next to the live file, and `openclaw.json.pre-rollback-<timestamp>` for configs a rollback replaced. Staged configs are in `$OPENCLAW_STATE_DIR/staging/`; the `.base` file next to each holds the hash of the live config it was staged from.

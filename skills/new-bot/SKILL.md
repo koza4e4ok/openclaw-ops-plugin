@@ -82,7 +82,7 @@ $R/oc-remote.sh --attach workspace.tar=<scratchpad>/ws-<id>/workspace.tar [--att
 $R/oc-remote.sh apply-config.sh <staged-path>
 ```
 
-Scaffold first so the workspace exists when the gateway loads the agent. If `apply-config.sh` exits 3 (low RAM), ask before rerunning with `FORCE_LOW_MEM=1`. If the gateway is not `active` afterwards, show the warnings and offer `rollback.sh <backup>`.
+Scaffold first so the workspace exists when the gateway loads the agent. If `apply-config.sh` exits 3 (low RAM), ask before rerunning with `FORCE_LOW_MEM=1`. If it exits 4, the live config changed since step 4: stage again and show the user the new additions. If the gateway is not active and ready afterwards, show the warnings and offer `rollback.sh --yes <backup>`.
 
 ## 7. Smoke test
 
