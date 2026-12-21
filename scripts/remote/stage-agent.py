@@ -1,7 +1,7 @@
 """Stage a new Telegram bot agent into a copy of openclaw.json and validate it.
 
 Reads the agent spec from $OC_TMP/spec.json (see skills/new-bot/SKILL.md for the fields),
-writes $OPENCLAW_STATE_DIR/staging/openclaw.<id>.<timestamp>.json and runs
+writes $OPENCLAW_STATE_DIR/staging/openclaw.<id>.<timestamp>.json (and its .base hash) and runs
 `openclaw config validate` against it. The live config is never touched.
 """
 
@@ -9,22 +9,12 @@ import copy
 import json
 import os
 import re
-import subprocess
 import sys
-import time
 from typing import Any
 
-HOME = os.environ.get("OPENCLAW_STATE_DIR", os.path.expanduser("~/.openclaw"))
-CONFIG = os.path.join(HOME, "openclaw.json")
+from staging import HOME, fail, load_live, require_mem, stage
+
 GROUP = os.environ.get("TELEGRAM_GROUP_ID", "")
-SECRET_VALUE = re.compile(
-    r"(sk-|xox[a-z]-|ghp_|gho_|AIza|ya29\.)[A-Za-z0-9_.-]+|\d{6,}:[A-Za-z0-9_-]{20,}"
-)
-
-
-def fail(msg: str) -> None:
-    print(f"stage-agent: {msg}", file=sys.stderr)
-    sys.exit(2)
 
 
 def str_field(
@@ -128,37 +118,15 @@ def build(
     return aid, entry, account, binding, add_back
 
 
-def mem_available_mb() -> int:
-    with open("/proc/meminfo") as f:
-        for line in f:
-            if line.startswith("MemAvailable:"):
-                return int(line.split()[1]) // 1024
-    return 0
-
-
 def workspace_base(config: dict) -> str:
     default_ws = config.get("agents", {}).get("defaults", {}).get("workspace")
     return os.path.dirname(default_ws.rstrip("/")) if default_ws else HOME
 
 
-def validate(path: str) -> tuple[int, str]:
-    env = dict(os.environ, OPENCLAW_CONFIG_PATH=path)
-    r = subprocess.run(
-        ["openclaw", "config", "validate"],
-        env=env,
-        capture_output=True,
-        text=True,
-        timeout=300,
-    )
-    out = SECRET_VALUE.sub("<redacted>", (r.stdout + r.stderr).strip())
-    return r.returncode, "\n".join(out.splitlines()[-40:])
-
-
 def main() -> None:
     with open(os.path.join(os.environ["OC_TMP"], "spec.json")) as f:
         spec = json.load(f)
-    with open(CONFIG) as f:
-        live = json.load(f)
+    live, base_sha = load_live()
     staged = copy.deepcopy(live)
     entries = staged.setdefault("agents", {}).setdefault("entries", {})
     accounts = (
@@ -199,30 +167,8 @@ def main() -> None:
             ensure_ascii=False,
         )
     )
-    avail = mem_available_mb()
-    if (
-        avail < int(os.environ.get("MIN_FREE_MB", "150"))
-        and os.environ.get("FORCE_LOW_MEM") != "1"
-    ):
-        fail(
-            f"MemAvailable {avail} MB is below MIN_FREE_MB; not starting the openclaw CLI to validate. "
-            "Rerun with FORCE_LOW_MEM=1 if swap has room."
-        )
-
-    os.makedirs(os.path.join(HOME, "staging"), mode=0o700, exist_ok=True)
-    path = os.path.join(
-        HOME, "staging", f"openclaw.{aid}.{time.strftime('%Y%m%d-%H%M%S')}.json"
-    )
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    with os.fdopen(fd, "w") as f:
-        json.dump(staged, f, indent=2, ensure_ascii=False)
-        f.write("\n")
-    code, out = validate(path)
-    print("== openclaw config validate")
-    print(out or "(no output)")
-    print(f"== staged: {path}")
-    print("== result: " + ("VALID" if code == 0 else f"INVALID (exit {code})"))
-    sys.exit(0 if code == 0 else 1)
+    require_mem()
+    sys.exit(0 if stage(staged, base_sha, aid) else 1)
 
 
 if __name__ == "__main__":

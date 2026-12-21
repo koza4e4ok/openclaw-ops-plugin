@@ -6,7 +6,8 @@
 #   oc-remote.sh --print-secret-cmd SECRET_NAME
 #
 # SCRIPT is a path, or a file name under scripts/remote/. It runs as $OPENCLAW_USER unless
-# --as-root is given. Attachments land in "$OC_TMP/NAME" on the VM and are removed afterwards.
+# --as-root is given. Attachments and the shared files in scripts/remote/lib/ land in "$OC_TMP" on
+# the VM and are removed afterwards.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -91,11 +92,14 @@ emit_file() {
     "$OPENCLAW_USER" "$OPENCLAW_STATE_DIR" "$MIN_FREE_MB" "${FORCE_LOW_MEM:-0}"
   printf 'export TELEGRAM_GROUP_ID=%q OWNER_NAME=%q TEMPLATE_AGENT=%q\n' \
     "${TELEGRAM_GROUP_ID:-}" "${OWNER_NAME:-}" "${TEMPLATE_AGENT:-main}"
-  printf 'export OPENCLAW_GATEWAY_UNIT=%q BOT_STORE_PREFIX=%q\n' "$OPENCLAW_GATEWAY_UNIT" "$BOT_STORE_PREFIX"
+  printf 'export OPENCLAW_GATEWAY_UNIT=%q BOT_STORE_PREFIX=%q OC_SCRIPT=%q\n' "$OPENCLAW_GATEWAY_UNIT" "$BOT_STORE_PREFIX" "$(basename "${script%.*}")"
   echo 'OC_TMP=$(mktemp -d /tmp/oc-ops.XXXXXX); export OC_TMP'
   echo 'trap '\''rm -rf "$OC_TMP"'\'' EXIT'
   for i in "${!attach_names[@]}"; do
     emit_file "${attach_names[$i]}" "${attach_paths[$i]}"
+  done
+  for lib in "$HERE"/remote/lib/*; do
+    if [[ -f "$lib" ]]; then emit_file "${lib##*/}" "$lib"; fi
   done
   emit_file "$sname" "$script"
   echo 'chown -R "$OPENCLAW_USER": "$OC_TMP"; chmod 700 "$OC_TMP"'
@@ -108,6 +112,6 @@ emit_file() {
   if [[ $as_root -eq 1 ]]; then
     printf '%s "$OC_TMP/%s" "$@" </dev/null\n' "$interp" "$sname"
   else
-    printf 'sudo -u "$OPENCLAW_USER" -H env OC_TMP="$OC_TMP" OPENCLAW_STATE_DIR="$OPENCLAW_STATE_DIR" MIN_FREE_MB="$MIN_FREE_MB" FORCE_LOW_MEM="$FORCE_LOW_MEM" TELEGRAM_GROUP_ID="$TELEGRAM_GROUP_ID" OWNER_NAME="$OWNER_NAME" TEMPLATE_AGENT="$TEMPLATE_AGENT" OPENCLAW_GATEWAY_UNIT="$OPENCLAW_GATEWAY_UNIT" BOT_STORE_PREFIX="$BOT_STORE_PREFIX" XDG_RUNTIME_DIR="/run/user/$(id -u "$OPENCLAW_USER")" %s "$OC_TMP/%s" "$@" </dev/null\n' "$interp" "$sname"
+    printf 'sudo -u "$OPENCLAW_USER" -H env OC_TMP="$OC_TMP" OPENCLAW_STATE_DIR="$OPENCLAW_STATE_DIR" MIN_FREE_MB="$MIN_FREE_MB" FORCE_LOW_MEM="$FORCE_LOW_MEM" TELEGRAM_GROUP_ID="$TELEGRAM_GROUP_ID" OWNER_NAME="$OWNER_NAME" TEMPLATE_AGENT="$TEMPLATE_AGENT" OPENCLAW_GATEWAY_UNIT="$OPENCLAW_GATEWAY_UNIT" BOT_STORE_PREFIX="$BOT_STORE_PREFIX" OC_SCRIPT="$OC_SCRIPT" XDG_RUNTIME_DIR="/run/user/$(id -u "$OPENCLAW_USER")" %s "$OC_TMP/%s" "$@" </dev/null\n' "$interp" "$sname"
   fi
 } | "${SSH[@]}" -o BatchMode=yes "$OPENCLAW_HOST" bash -s
