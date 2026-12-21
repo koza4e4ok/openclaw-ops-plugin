@@ -17,7 +17,7 @@ SECRET_KEY = re.compile(
     r"token|secret|password|apikey|api_key|private|credential", re.I
 )
 SECRET_VALUE = re.compile(
-    r"^(sk-|xox|ghp_|gho_|AIza|ya29\.)|^\d{6,}:[A-Za-z0-9_-]{20,}$"
+    r"^(sk-|xox|gh[pousr]_|github_pat_|AIza|ya29\.)|^\d{6,}:[A-Za-z0-9_-]{20,}$"
 )
 
 
