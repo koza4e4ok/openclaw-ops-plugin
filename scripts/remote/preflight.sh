@@ -25,7 +25,7 @@ else:
     print("?")
 PY
 )
-  pass "openclaw CLI at $bin (version $version; plugin tested with 2026.10.x)"
+  pass "openclaw CLI at $bin (version $version; plugin tested with 2026.10.x to 2026.12.16)"
 else
   fail "openclaw CLI not on PATH for $(id -un)"
 fi

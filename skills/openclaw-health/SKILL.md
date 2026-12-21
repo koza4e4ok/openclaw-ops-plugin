@@ -21,6 +21,7 @@ Report in a few lines, problems first:
 
 - Gateway: active or not, restarts, RSS, and MemAvailable/swap. Flag MemAvailable under `MIN_FREE_MB` or heavy swap.
 - Any OOM, `database is locked` or `checkpoint expired` counts in the last 24 h. Point to `references/troubleshooting.md` for the fix, but do not run it without the user's yes.
+- Provider errors (`status=402`, `status=429`, spending cap, depleted credits) and agents answered by a fallback model: name the provider, and say when an agent has no fallback from another provider.
 - Failed units, and timers whose last run failed or is overdue.
 - Missing workspaces, unusually large agent DBs, and piles of config backups or staged files (suggest cleanup; don't delete).
 
