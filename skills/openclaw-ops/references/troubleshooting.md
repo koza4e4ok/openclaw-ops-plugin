@@ -4,9 +4,20 @@
 
 Symptom: journal shows `FATAL ERROR ... heap out of memory`; agents stop answering or a reindex was interrupted.
 
-- The heap cap is set with `--max-old-space-size` in the gateway unit. On a 2 GB VM it has to stay well below the installer's recommendation; raising it trades OOM for swapping.
-- Reduce load first: `agents.defaults.maxConcurrent` 1, disable unused plugins (`plugins.entries.<id>.enabled: false`), keep zram swap on.
+- The heap cap is set with `--max-old-space-size` in the gateway unit. On a 2 GB VM it has to stay well below the installer's recommendation; raising it trades OOM for swapping. On a larger VM, first check that the cap is not left over from a smaller one (next section).
+- On a small VM, reduce load first: `agents.defaults.maxConcurrent` 1, disable unused plugins (`plugins.entries.<id>.enabled: false`), keep zram swap on.
 - Heavy weekly jobs that start several `openclaw` CLI subprocesses need long timeouts and should not overlap.
+
+## Memory settings after a resize or a move
+
+More RAM does not raise the limits by itself. OpenClaw keeps a stored `--max-old-space-size` through updates, `gateway install --force` and doctor repairs, so a cap chosen for a 2 GB VM stays in place on a 12 GB one.
+
+1. `openclaw gateway status` prints a `Gateway heap` line with the current cap and the installer's recommendation (about half of the RAM, at most 8 GB on machines up to 32 GB).
+2. The recommendation assumes the gateway has the machine to itself. Subtract what other jobs on the VM need at their peak, such as video rendering or local models, and leave room for memory outside the heap: the process uses more than its cap.
+3. `agents.defaults.maxConcurrent` limits how many agent turns run at once. A value set for a small VM can go up in small steps, watching `MemAvailable` under real load. Unset, it defaults to 8 or 4 per CPU, whichever is higher, which is too many for a small VM.
+4. `MIN_FREE_MB` in `config.env` is a safety floor for restarts. The default of 150 suits a 2 GB VM; about 500 is a sensible floor with 8 GB or more.
+
+Raising a limit restarts the gateway, so show the user the old and new values first. How the cap is stored and overridden: https://docs.openclaw.ai/cli/gateway#manage-the-gateway-service
 
 ## Agent DB degraded ("database is locked", "session reclamation commit checkpoint expired")
 
@@ -18,6 +29,10 @@ A plain restart does not fix it.
 4. `systemctl --user start <unit>`
 
 Read-only check per agent: `openclaw doctor --session-sqlite inspect --session-sqlite-agent <id>` (or `health.sh --deep`).
+
+## SSH refuses to connect after a server change
+
+`REMOTE HOST IDENTIFICATION HAS CHANGED` or `Host key verification failed`: the server's key is not the one SSH remembers. Expected after a move or a reinstall, a reason to stop otherwise. Follow "Connecting from your machine" in `moving-servers.md`; never turn host key checking off.
 
 ## Self-update fails with global-install-permission-denied
 

@@ -1,15 +1,15 @@
 ---
 name: openclaw-ops
-description: Use for any work on the self-hosted OpenClaw gateway VM - its agents and Telegram bots, openclaw.json, the secret store, systemd timers and ops scripts, shared-knowledge docs, gateway crashes, memory pressure, or updates. Covers the safety rules and the helper that runs scripts on the VM.
+description: Use for any work on the self-hosted OpenClaw gateway VM - its agents and Telegram bots, openclaw.json, the secret store, systemd timers and ops scripts, shared-knowledge docs, gateway crashes, memory pressure, updates, or a move to a new server. Covers the safety rules and the helper that runs scripts on the VM.
 ---
 
 # Operating the OpenClaw VM
 
-The gateway runs on a small VPS as a systemd user service owned by `$OPENCLAW_USER`. Other agents and sessions edit the same VM, so always read live state before changing anything.
+The gateway runs on a VPS, often a small one, as a systemd user service owned by `$OPENCLAW_USER`. Other agents and sessions edit the same VM, so always read live state before changing anything.
 
 ## Connection
 
-Settings come from `~/.config/openclaw-ops/config.env` (template: `${CLAUDE_PLUGIN_ROOT}/config.example.env`); variables already exported in the shell win. If neither has `OPENCLAW_HOST`, ask the user for the values and offer to write the file. `OPENCLAW_HOST` is a `Host` alias from the user's `~/.ssh/config`, which holds the address, user and login settings; the plugin never reads or handles key files itself. If the alias doesn't exist yet, show the user the README's example entry and let them add their own login settings.
+Settings come from `~/.config/openclaw-ops/config.env` (template: `${CLAUDE_PLUGIN_ROOT}/config.example.env`); variables already exported in the shell win. If neither has `OPENCLAW_HOST`, ask the user for the values and offer to write the file. `OPENCLAW_HOST` is a `Host` alias from the user's `~/.ssh/config`, which holds the address, user and login settings; the plugin never reads or handles key files itself. If the alias doesn't exist yet, show the user the README's example entry and let them add their own login settings. If SSH reports a changed host key, stop and follow `references/moving-servers.md`; never bypass the check.
 
 Run anything on the VM through the helper, never by building an ssh command line with interpolated values:
 
@@ -59,5 +59,6 @@ After a restart, test the agents only once the load average drops; startup check
 ## References
 
 - `references/architecture.md`: config layout (agents, Telegram accounts, bindings), workspaces, secret store, ops timers.
-- `references/troubleshooting.md`: gateway OOM, locked agent DBs, failed self-update, tool-policy gotchas.
+- `references/moving-servers.md`: moving the gateway to a new server, the changed SSH host key, and checks afterwards.
+- `references/troubleshooting.md`: gateway OOM, memory settings after a resize, locked agent DBs, failed self-update, tool-policy gotchas.
 - To add a bot, use the `/new-bot` skill. For a health report, use `/openclaw-health`.
