@@ -60,5 +60,5 @@ After a restart, test the agents only once the load average drops; startup check
 
 - `references/architecture.md`: config layout (agents, Telegram accounts, bindings), workspaces, secret store, ops timers.
 - `references/moving-servers.md`: moving the gateway to a new server, the changed SSH host key, and checks afterwards.
-- `references/troubleshooting.md`: gateway OOM, memory settings after a resize, locked agent DBs, failed self-update, tool-policy gotchas.
+- `references/troubleshooting.md`: gateway OOM, memory settings after a resize, locked agent DBs, failed self-update, subscription limits that run out too fast, pictures on Antigravity, tool-policy gotchas.
 - To add a bot, use the `/new-bot` skill. For a health report, use `/openclaw-health`.

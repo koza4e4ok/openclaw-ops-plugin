@@ -52,6 +52,34 @@ The npm global prefix is owned by root, so the gateway user cannot update itself
 
 Fallbacks from the same provider account don't help when an account-wide limit is hit, so give each agent a fallback from another provider.
 
+## A subscription limit runs out too fast
+
+Agents that sign in with the same subscription share its limit, also with the user's own sessions on that account. Before changing anything, find out who spent it:
+
+1. Compare usage per agent and per hour for the window in question, not for the whole day. Count cache reads and writes too: a long session sends its whole history again at every step.
+2. Look for callers without a transcript. `openclaw infer model run` leaves no agent session behind, so scripts and timers that use it only show up in their own logs and in `systemctl --user list-timers`.
+3. Look for retries. A script that asks again after `rate-limit retry wait` cannot succeed before the reset; it should stop, or go to another provider once.
+4. Say what the logs do not explain. Use of the same account on other devices or on the web is not on the VM.
+
+Usual fixes: a lower `contextTokens` for the model, so that sessions are compacted earlier, a cap on automatic review-and-fix rounds, and another provider for frequent checks.
+
+## An agent on Antigravity cannot see pictures
+
+Symptom: it says that a picture could not be viewed, or describes one that it never saw. Seen with OpenClaw 2026.12.16 and `agy` 1.6.4.
+
+The `read` tool returns the picture, but Antigravity saves it to a file and usually passes the model only the path (`Resource offloaded to file://...`). Its own file viewer, which could open that file, is denied in contained sessions. Some pictures still get through, so one good answer proves nothing.
+
+- Test with random codes: write a new code into each picture, ask for all of them in order with `null` for any the model cannot see, and compare. Run the same test on a model that is known to see pictures, to be sure that the test works.
+- For a script that only needs an answer about pictures, call `agy` directly, from an empty temporary folder that holds just the pictures:
+
+  ```bash
+  agy --no-server --mode plan --sandbox --model <model> --effort medium --output-format json -p "<question with the file paths>" < /dev/null
+  ```
+
+  This runs outside OpenClaw's containment, so keep plan mode and the sandbox, never add `--dangerously-skip-permissions`, and pass only the environment variables it needs.
+- Keep the codes in production: accept an answer only if every code is right, and otherwise ask a model from another provider.
+- Do not edit the generated deny rule (`acpx/agy-contained/deny.mjs`). It is a safety barrier, and OpenClaw writes it again.
+
 ## "no such column" after an update
 
 The database schema is behind the installed version. Check whether the message comes from `state/openclaw.sqlite` or an agent DB, stop the gateway, back up that database, then run `openclaw doctor --fix --non-interactive`. The doctor can take 20 minutes or more and copies every agent DB, so check free disk space first.
