@@ -86,7 +86,7 @@ The database schema is behind the installed version. Check whether the message c
 
 ## Tool policy gotchas
 
-- To make an agent tool-less, set `tools.allow: []` **and** turn Code Mode off; a profile or deny list alone still leaves Code Mode exec.
+- To make an agent tool-less, set `tools.deny: ["*"]` **and** turn Code Mode off (`tools.codeMode.enabled: false`). Do not use `tools.allow: []`: OpenClaw 2026.12.16 treated the empty list as not set, and the agent could run commands and read files. Test it afterwards: ask the agent to create a harmless file and to read another one. Lookup tools such as `tool_search` may stay visible, so check that they lead nowhere too.
 - `openclaw agent exec` ignores per-agent tool policy.
 - There is no agent-level `toolSearch` key; `config validate` rejects it.
 - Session archives are indexed for memory search; disable `memory.search` for agents whose sessions must not be embedded.
