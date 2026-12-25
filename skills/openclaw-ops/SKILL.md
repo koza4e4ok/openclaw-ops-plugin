@@ -30,7 +30,7 @@ The helper sends the script, arguments and attachments over stdin, runs it as th
 2. **The user enters secrets, not Claude.** For a new token, give the user the command from `oc-remote.sh --print-secret-cmd <NAME>` to run in their own terminal. It prompts with masked input.
 3. **Stage, validate, back up, then apply.** Never edit the live `openclaw.json` in place. Write a staged copy, run `OPENCLAW_CONFIG_PATH=<staged> openclaw config validate`, back up the live file, swap it in, restart, and check. `stage-agent.py` (new agents) and `stage-model.py` (model changes) stage and validate; `apply-config.sh` does the rest and refuses with exit 4 if the live config changed since staging: stage again, never bypass it without comparing the files. For other changes, follow the same pattern by hand: write the live file's `sha256sum` to `<staged>.base` when you copy it. Do not pipe `openclaw config validate` into `tail` under `set -e`; capture to a file first.
 4. **Watch RAM.** Small VPSes have little memory. Every `openclaw` CLI call starts Node (hundreds of MB). Check `MemAvailable` before restarts or heavy commands; `apply-config.sh` refuses below `MIN_FREE_MB`. `openclaw agent --local` is refused while the gateway runs.
-5. **Show the change and get a yes before applying** anything that restarts the gateway, changes an agent, or posts to Telegram.
+5. **Show the change and get a yes before applying** anything that restarts the gateway, changes an agent, or posts to Telegram. Check for running agent turns and jobs again right before a restart, not only when you plan it: a restart kills them, and they do not resume.
 6. **Run `preflight.sh` before the first change in a session.** If it FAILs, stop and tell the user what does not match instead of adapting the scripts on the fly.
 7. **Never pass newline-separated lists into a remote command line** from zsh. Put them in a file and attach it.
 
@@ -60,5 +60,5 @@ After a restart, test the agents only once the load average drops; startup check
 
 - `references/architecture.md`: config layout (agents, Telegram accounts, bindings), workspaces, secret store, ops timers.
 - `references/moving-servers.md`: moving the gateway to a new server, the changed SSH host key, and checks afterwards.
-- `references/troubleshooting.md`: gateway OOM, memory settings after a resize, locked agent DBs, failed self-update, subscription limits that run out too fast, pictures on Antigravity, tool-policy gotchas.
+- `references/troubleshooting.md`: gateway OOM, memory settings after a resize, locked agent DBs, failed self-update, subscription limits that run out too fast, pictures and other limits on Antigravity, re-indexing memory, backups, tool-policy gotchas.
 - To add a bot, use the `/new-bot` skill. For a health report, use `/openclaw-health`.

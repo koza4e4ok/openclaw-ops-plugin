@@ -50,6 +50,8 @@ The npm global prefix is owned by root, so the gateway user cannot update itself
 - `status=402` / `credits are depleted`: prepaid credits are used up.
 - `rate-limit retry wait`: a quota that resets hours or days later, such as a weekly subscription limit. Schedule heavy jobs after the reset, not just before it.
 
+A fallback does not always take over. When a turn fails after the agent has already used tools, OpenClaw may not replay it on another model, because that could repeat its actions; the log then says `model fallback chain stopped`. A longer timeout only delays the same error. Ask the agent what it finished and let it continue, instead of sending the request again.
+
 Fallbacks from the same provider account don't help when an account-wide limit is hit, so give each agent a fallback from another provider.
 
 ## A subscription limit runs out too fast
@@ -79,6 +81,23 @@ The `read` tool returns the picture, but Antigravity saves it to a file and usua
   This runs outside OpenClaw's containment, so keep plan mode and the sandbox, never add `--dangerously-skip-permissions`, and pass only the environment variables it needs.
 - Keep the codes in production: accept an answer only if every code is right, and otherwise ask a model from another provider.
 - Do not edit the generated deny rule (`acpx/agy-contained/deny.mjs`). It is a safety barrier, and OpenClaw writes it again.
+
+## Other limits of agents on Antigravity
+
+- Antigravity models (`acp-antigravity/...`) only work for full chat replies. OpenClaw rejects them for one-off calls, so `utilityModel` needs another provider.
+- Memory search may not be offered as a direct tool. If the agent says that it is unavailable, add the `tool_search` route to its `AGENTS.md`.
+- A session with full access runs as the gateway user without asking, so it can read whatever that user can, secrets included. Do not use it for agents that read untrusted content such as email, and repeat the tool-less test (see "Tool policy gotchas") before moving a restricted agent to it.
+
+## Memory search stops after its model changes
+
+A new embedding model cannot read the old index, so memory search pauses until every note is indexed again. `openclaw memory index --force --agent <id>` needs the gateway stopped, which takes all agents offline.
+
+Measure the time per chunk first. A local model on a VPS without a GPU took 1.1 to 1.7 seconds per chunk, or almost two hours for 4,500 chunks. Index one agent at a time, start the gateway in between, and do it when nobody needs the agents. Pause timers that depend on the gateway.
+
+## The nightly backup is too large or incomplete
+
+- Too large: look for toolchains, caches and cloned repos under `tmp/` in the agent's workspace and add them to its `.gitignore`. A clone inside a workspace is saved only as a pointer, so its unpushed work is not in the backup.
+- Incomplete: workspaces are not the whole setup. Check that root's scripts, system units and other services on the VM are backed up too, without their secrets.
 
 ## "no such column" after an update
 
